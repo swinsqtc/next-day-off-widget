@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Next No School Day</title>
+</head>
+<body>
+  <div id="next-day"></div>
+
+  <script>
+  // ==============================
+  // NYC School Calendar Days Off
+  // ==============================
+
+  // Fixed no-school dates
+  let noSchoolDates = [
+    {date: "2025-09-23", label: "Rosh Hashanah"},
+    {date: "2025-09-24", label: "Rosh Hashanah"},
+    {date: "2025-10-02", label: "Yom Kippur"},
+    {date: "2025-10-13", label: "Italian Heritage / Indigenous Peoples' Day"},
+    {date: "2025-10-20", label: "Diwali"},
+    {date: "2025-11-04", label: "Election Day"},
+    {date: "2025-11-11", label: "Veterans Day"},
+    {date: "2025-11-27", label: "Thanksgiving Recess"},
+    {date: "2025-11-28", label: "Thanksgiving Recess"},
+    {date: "2026-01-19", label: "Martin Luther King Jr. Day"},
+    {date: "2026-03-20", label: "Eid al-Fitr"},
+    {date: "2026-05-25", label: "Memorial Day"},
+    {date: "2026-05-27", label: "Eid al-Adha"},
+    {date: "2026-06-04", label: "Anniversary Day"},
+    {date: "2026-06-05", label: "Clerical Day"},
+    {date: "2026-06-19", label: "Juneteenth"}
+  ];
+
+  // Add ranges for recesses
+  function addRange(start, end, label) {
+    const s = parseYMD(start);
+    const e = parseYMD(end);
+    for (let d = new Date(s); d <= e; d.setDate(d.getDate() + 1)) {
+      noSchoolDates.push({ date: toYMD(d), label });
+    }
+  }
+
+  // Extended recesses
+  addRange("2025-12-24", "2026-01-02", "Winter Recess");
+  addRange("2026-02-16", "2026-02-20", "Midwinter Recess");
+  addRange("2026-04-02", "2026-04-10", "Spring Recess");
+
+  // ==============================
+  // Helpers
+  // ==============================
+
+  // Parse "YYYY-MM-DD" into local Date at midnight ET
+  function parseYMD(ymd) {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(y, m - 1, d, 0, 0, 0); 
+  }
+
+  // Format a date as NYC time
+  function formatDateNYC(dateObj) {
+    return dateObj.toLocaleDateString("en-US", {
+      timeZone: "America/New_York",
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric"
+    });
+  }
+
+  // Convert Date to YYYY-MM-DD string
+  function toYMD(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  // ==============================
+  // Core Logic
+  // ==============================
+
+  function findNextDayOff() {
+    // Get "today" in NYC timezone, no time
+    const now = new Date();
+    const todayNYC = parseYMD(
+      new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }))
+        .toISOString()
+        .split("T")[0]
+    );
+
+    // Normalize all dates
+    const entries = noSchoolDates.map(e => {
+      const d = parseYMD(e.date);
+      return { dateObj: d, label: e.label };
+    }).sort((a,b) => a.dateObj - b.dateObj);
+
+    // Find the first no-school day >= today
+    for (const ent of entries) {
+      if (ent.dateObj >= todayNYC) {
+        const diffDays = Math.round((ent.dateObj - todayNYC) / (1000*60*60*24));
+        let whenText = diffDays === 0 ? "today" :
+                       diffDays === 1 ? "tomorrow" : `${diffDays} days away`;
+        return {
+          label: ent.label,
+          dateStr: formatDateNYC(ent.dateObj),
+          whenText
+        };
+      }
+    }
+    return null;
+  }
+
+  function renderNextDayOff(containerId = "next-day") {
+    const el = document.getElementById(containerId);
+    if (!el) return;
+
+    const next = findNextDayOff();
+    if (!next) {
+      el.innerHTML = "🎉 No more days off this school year!";
+      return;
+    }
+    el.innerHTML = `
+      <div style="font-family:Arial,sans-serif; font-size:1.1em; padding:10px; border-left:4px solid #4CAF50; background:#f9f9f9;">
+        <strong>Next Day Off:</strong><br>
+        ${next.label}<br>
+        <em>${next.dateStr}</em><br>
+        (${next.whenText})
+      </div>
+    `;
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    renderNextDayOff();
+  });
+  </script>
+</body>
+</html>
